@@ -1,0 +1,8 @@
+services:
+  detector:
+    image: g05-fake-job-detector:latest
+    build: .
+    container_name: g05-fake-job-detector
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

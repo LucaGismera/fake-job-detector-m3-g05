@@ -1,0 +1,10 @@
+# Runtime dependencies of the web app (the Docker image installs these).
+# torch is installed separately in the Dockerfile from the CPU-only index (much smaller image).
+transformers==5.27.1
+tokenizers==0.23.3
+safetensors==0.8.0
+fastapi==0.168.0
+uvicorn==0.54.0
+python-multipart==0.0.32
+pandas==3.0.5
+numpy==2.5.3

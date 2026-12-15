@@ -1,0 +1,24 @@
+{
+  "base_model": "roberta-base",
+  "model_version": "g05-roberta-20261214",
+  "trained_at": "2026-12-14 22:09 UTC",
+  "threshold": 0.5,
+  "max_length": 512,
+  "hyperparameters": {
+    "learning_rate": 2e-05,
+    "batch_size": 32,
+    "class_weight": "no",
+    "epochs": 3,
+    "max_length": 512,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "seed": 3
+  },
+  "test_metrics": {
+    "f1_fraud": 0.8403,
+    "precision_fraud": 0.9091,
+    "recall_fraud": 0.7812,
+    "pr_auc": 0.9087,
+    "accuracy": 0.9856
+  }
+}

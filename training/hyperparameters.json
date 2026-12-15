@@ -1,0 +1,16 @@
+{
+  "_comment": "Winning treatment of the Milestone 2 Design of Experiments (validation F1 = 0.876 +- 0.020 over 5 replicates). Context variables are the same as in Milestone 2.",
+  "base_model": "roberta-base",
+  "learning_rate": 2e-5,
+  "batch_size": 32,
+  "class_weight": "no",
+  "micro_batch_size": 16,
+  "epochs": 3,
+  "max_length": 512,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_grad_norm": 1.0,
+  "split_seed": 42,
+  "seed": 3,
+  "decision_threshold": 0.5
+}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.tar
+*.zip
+training/checkpoints/
+_diag/

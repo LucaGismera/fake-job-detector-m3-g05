@@ -1,0 +1,5 @@
+# Dependencies for training on Google Colab / Kaggle (they already include torch).
+# transformers is pinned to the same version as the Docker image, so the saved model loads there.
+transformers==5.27.1
+scikit-learn>=1.4
+pandas>=2.2

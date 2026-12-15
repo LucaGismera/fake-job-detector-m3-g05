@@ -1,0 +1,23 @@
+{
+  "threshold": 0.5,
+  "validation": {
+    "f1_fraud": 0.9061224489795918,
+    "precision_fraud": 0.9568965517241379,
+    "recall_fraud": 0.8604651162790697,
+    "pr_auc": 0.94805006372816,
+    "accuracy": 0.9912647170527915
+  },
+  "test": {
+    "f1_fraud": 0.8403361344537815,
+    "precision_fraud": 0.9090909090909091,
+    "recall_fraud": 0.78125,
+    "pr_auc": 0.908653798403639,
+    "accuracy": 0.9855677933915685
+  },
+  "split_sizes": {
+    "train": 12285,
+    "validation": 2633,
+    "test": 2633
+  },
+  "train_minutes": 16.3
+}

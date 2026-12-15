@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake Job Posting Detector · G05</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #F6F1E9; --panel: #FFFDF9; --ink: #2A2623; --muted: #6E655D; --line: #E4DACB;
+    --terra: #C0503A; --terra-soft: #F6E0D9; --sage: #6F8C62; --sage-soft: #E3ECDD;
+    --amber: #C98A2B; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 32px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--terra); display: grid; place-items: center; }
+  .brand h1 { font-size: 18px; margin: 0; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .status { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--line); color: var(--muted); white-space: nowrap; }
+  .status.ok { background: var(--sage-soft); color: #3F5A34; }
+  .status.err { background: var(--terra-soft); color: #8A2E1C; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 48px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  h2 { font-size: 15px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 5px; }
+  input[type=text], textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    font: inherit; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 64px; }
+  textarea#description { min-height: 130px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--terra); outline-offset: -1px; border-color: transparent; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .checks { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; }
+  .checks label { display: flex; align-items: center; gap: 7px; font-weight: 500; margin: 0; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--terra); }
+  .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  button.primary { background: var(--terra); color: #fff; border: 0; border-radius: 8px; padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  button.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 11px 18px; font: inherit; cursor: pointer; color: var(--ink); }
+  .result-empty { color: var(--muted); text-align: center; padding: 40px 10px; }
+  .verdict { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 10px; }
+  .verdict.fraud { background: var(--terra-soft); }
+  .verdict.legit { background: var(--sage-soft); }
+  .verdict .big { font-size: 34px; font-weight: 700; line-height: 1; }
+  .verdict .lab { font-weight: 700; font-size: 18px; }
+  .verdict .act { font-size: 14px; color: var(--muted); }
+  .meter { position: relative; height: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--sage), #D9C27A 55%, var(--terra)); margin: 22px 0 6px; }
+  .meter .needle { position: absolute; top: -6px; width: 4px; height: 24px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); transition: left .4s; }
+  .meter .thr { position: absolute; top: -4px; height: 20px; border-left: 2px dashed var(--ink); opacity: .45; }
+  .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .fact { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .fact b { display: block; font-size: 17px; }
+  .fact span { font-size: 12px; color: var(--muted); }
+  .warn { margin-top: 12px; font-size: 13px; background: #FBF0DC; color: #6B4A12; padding: 9px 12px; border-radius: 8px; }
+  .why { margin-top: 18px; }
+  .sent { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .bar { height: 8px; border-radius: 4px; margin-top: 6px; }
+  .sent small { color: var(--muted); display: block; }
+  .tabs { display: flex; gap: 4px; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
+  .tab { background: none; border: 0; padding: 10px 16px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--ink); border-color: var(--terra); }
+  .panel { display: none; margin-top: 18px; }
+  .panel.active { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+  .pill.fraud { background: var(--terra-soft); color: #8A2E1C; }
+  .pill.legit { background: var(--sage-soft); color: #3F5A34; }
+  .kv { display: grid; grid-template-columns: 300px 1fr; gap: 6px 16px; font-size: 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .error { color: #8A2E1C; background: var(--terra-soft); padding: 10px 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; }
+  @media (max-width: 900px) { header { flex-wrap: wrap; } .brand h1 { font-size: 16px; } .grid { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } .row3 { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div>
+      <h1>Job Ad Moderation · Fake Posting Detector</h1>
+      <p>Deep Learning and Software Engineering · Group G05 · RoBERTa-base fine-tuned on EMSCAD (Milestone 2 best configuration)</p>
+    </div>
+  </div>
+  <div id="status" class="status">Loading model…</div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>New job posting</h2>
+      <div class="examples" id="examples"></div>
+      <form id="form" autocomplete="off">
+        <label for="title">Job title</label>
+        <input type="text" id="title" placeholder="e.g. Data Entry Clerk – work from home">
+        <div class="row3">
+          <div><label for="location">Location</label><input type="text" id="location" placeholder="e.g. US, NY, New York"></div>
+          <div><label for="department">Department</label><input type="text" id="department" placeholder="e.g. Sales"></div>
+          <div><label for="salary_range">Salary range</label><input type="text" id="salary_range" placeholder="e.g. 40000-50000"></div>
+        </div>
+        <label for="company_profile">Company profile</label>
+        <textarea id="company_profile" placeholder="Who is the company?"></textarea>
+        <label for="description">Job description</label>
+        <textarea id="description" placeholder="What will the person do?"></textarea>
+        <label for="requirements">Requirements</label>
+        <textarea id="requirements"></textarea>
+        <label for="benefits">Benefits</label>
+        <textarea id="benefits"></textarea>
+        <div class="row3">
+          <div>
+            <label for="employment_type">Employment type</label>
+            <select id="employment_type">
+              <option value="">Not specified</option>
+              <option>Full-time</option><option>Part-time</option><option>Contract</option>
+              <option>Temporary</option><option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="required_experience">Experience</label>
+            <select id="required_experience"><option value="">Not specified</option><option>Mid-Senior level</option><option>Entry level</option><option>Associate</option><option>Not Applicable</option><option>Director</option><option>Internship</option><option>Executive</option></select>
+          </div>
+          <div>
+            <label for="required_education">Education</label>
+            <select id="required_education"><option value="">Not specified</option><option>Bachelor&#39;s Degree</option><option>High School or equivalent</option><option>Unspecified</option><option>Master&#39;s Degree</option><option>Associate Degree</option><option>Certification</option><option>Some College Coursework Completed</option><option>Professional</option><option>Vocational</option><option>Some High School Coursework</option><option>Doctorate</option><option>Vocational - HS Diploma</option><option>Vocational - Degree</option></select>
+          </div>
+        </div>
+        <div class="row3">
+          <div><label for="industry">Industry</label><input type="text" id="industry" placeholder="e.g. Oil & Energy"></div>
+          <div><label for="function">Function</label><input type="text" id="function" placeholder="e.g. Administrative"></div>
+          <div></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="has_company_logo"> Has company logo</label>
+          <label><input type="checkbox" id="has_questions"> Has screening questions</label>
+          <label><input type="checkbox" id="telecommuting"> Remote job</label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" id="analyze">Analyse posting</button>
+          <button type="button" class="ghost" id="clear">Clear</button>
+        </div>
+        <div id="formError"></div>
+      </form>
+    </section>
+
+    <section class="card" id="resultCard">
+      <h2>Model decision</h2>
+      <div id="result" class="result-empty">Fill in a posting (or pick an example) and press <b>Analyse posting</b>.</div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="queue">Moderation queue</button>
+    <button class="tab" data-tab="batch">Batch (CSV)</button>
+    <button class="tab" data-tab="about">About the model</button>
+  </nav>
+
+  <section class="panel active" id="panel-queue">
+    <p class="muted">Postings analysed in this session. Ads above the threshold would wait here for a human moderator; the rest are published.</p>
+    <table><thead><tr><th>#</th><th>Title</th><th>Fraud probability</th><th>Decision</th><th>Expected</th></tr></thead>
+      <tbody id="queue"><tr><td colspan="5" class="muted">Nothing analysed yet.</td></tr></tbody></table>
+  </section>
+
+  <section class="panel" id="panel-batch">
+    <p class="muted">Upload a CSV with the same columns as the Kaggle dataset (at least <code>title</code> or <code>description</code>, up to 300 rows). You get the same file back with three new columns: <code>fraud_probability</code>, <code>prediction</code> and <code>action</code>.</p>
+    <input type="file" id="csvFile" accept=".csv">
+    <button class="primary" id="csvBtn" style="margin-left:10px">Run predictions</button>
+    <div id="csvMsg" class="muted" style="margin-top:12px"></div>
+  </section>
+
+  <section class="panel" id="panel-about">
+    <div class="kv" id="about"><div>Status</div><div>Loading…</div></div>
+  </section>
+</main>
+
+<script>
+const FIELDS = ["title","location","department","salary_range","company_profile","description","requirements","benefits",
+                "employment_type","required_experience","required_education","industry","function"];
+const FLAGS = ["has_company_logo","has_questions","telecommuting"];
+let info = null, examples = [], currentExpected = "", lastPosting = null, queue = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = p => (p * 100).toFixed(1) + " %";
+
+function readForm() {
+  const p = {}; FIELDS.forEach(f => p[f] = $(f).value); FLAGS.forEach(f => p[f] = $(f).checked); return p;
+}
+function fillForm(p) {
+  FIELDS.forEach(f => $(f).value = p[f] || ""); FLAGS.forEach(f => $(f).checked = !!p[f]);
+}
+
+async function init() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    if (h.status === "ok") {
+      info = await (await fetch("/api/info")).json();
+      $("status").className = "status ok"; $("status").textContent = "Model ready · threshold " + info.threshold;
+      renderAbout();
+    } else {
+      $("status").className = "status err"; $("status").textContent = "Model not loaded";
+      $("about").innerHTML = `<div>Status</div><div>${esc(h.error || "unknown error")}</div>`;
+    }
+  } catch (e) { $("status").className = "status err"; $("status").textContent = "API not reachable"; }
+  try {
+    examples = await (await fetch("/api/examples")).json();
+    $("examples").innerHTML = examples.map((e, i) =>
+      `<button type="button" class="chip" data-i="${i}"><span class="dot" style="background:${e.true_label === "fraudulent" ? "var(--terra)" : "var(--sage)"}"></span>${esc(e.name)}</button>`).join("");
+    document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      const e = examples[b.dataset.i]; fillForm(e.posting); currentExpected = e.true_label; resetResult(); window.scrollTo({top: 0, behavior: "smooth"});
+    });
+  } catch (e) {}
+}
+
+function renderAbout() {
+  const hp = info.hyperparameters || {}, m = info.test_metrics || {};
+  const rows = [
+    ["Base model", info.base_model], ["Model version", info.model_version], ["Trained", info.trained_at || "–"],
+    ["Parameters", info.parameters_millions + " M"], ["Max input length", info.max_length + " tokens"],
+    ["Decision threshold", info.threshold],
+    ...Object.entries(hp).map(([k, v]) => ["Hyperparameter · " + k, v]),
+    ...Object.entries(m).map(([k, v]) => ["Test " + k, typeof v === "number" ? v.toFixed(3) : v]),
+  ];
+  $("about").innerHTML = rows.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join("");
+}
+
+$("form").onsubmit = async ev => {
+  ev.preventDefault(); $("formError").innerHTML = "";
+  const posting = readForm();
+  $("analyze").disabled = true; $("analyze").textContent = "Analysing…";
+  try {
+    const r = await fetch("/api/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(posting)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || "Request failed");
+    lastPosting = posting; renderResult(d); addToQueue(posting, d);
+  } catch (e) { $("formError").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  finally { $("analyze").disabled = false; $("analyze").textContent = "Analyse posting"; }
+};
+const EMPTY_RESULT = $("result").innerHTML;
+function resetResult() { $("result").className = "result-empty"; $("result").innerHTML = EMPTY_RESULT; $("formError").innerHTML = ""; }
+$("clear").onclick = () => { fillForm({}); currentExpected = ""; resetResult(); };
+FIELDS.concat(FLAGS).forEach(f => $(f).addEventListener("input", () => currentExpected = ""));
+
+function renderResult(d) {
+  const fraud = d.label === "fraudulent";
+  $("result").className = "";
+  $("result").innerHTML = `
+    <div class="verdict ${fraud ? "fraud" : "legit"}">
+      <div class="big">${pct(d.fraud_probability)}</div>
+      <div><div class="lab">${fraud ? "Likely fraudulent" : "Looks legitimate"}</div>
+      <div class="act">Action: <b>${d.action}</b></div></div>
+    </div>
+    <div class="meter"><div class="thr" style="left:${d.threshold * 100}%"></div><div class="needle" style="left:${d.fraud_probability * 100}%"></div></div>
+    <div class="scale"><span>0 · legitimate</span><span>threshold ${d.threshold}</span><span>1 · fraudulent</span></div>
+    <div class="facts">
+      <div class="fact"><b>${d.tokens}</b><span>tokens in the input</span></div>
+      <div class="fact"><b>${d.inference_ms} ms</b><span>inference time (CPU)</span></div>
+    </div>
+    ${d.truncated ? `<div class="warn">This posting is longer than ${info ? info.max_length : 512} tokens, so the end of the text was not read by the model.</div>` : ""}
+    ${currentExpected ? `<div class="muted" style="margin-top:12px">Label in the dataset: <b>${currentExpected}</b></div>` : ""}
+    <div class="why" id="why"><button class="ghost" id="whyBtn">Why? Show the sentences that mattered most</button></div>`;
+  $("whyBtn").onclick = explain;
+}
+
+async function explain() {
+  $("why").innerHTML = `<p class="muted">Removing one sentence at a time and re-scoring the ad… (about 5–15 seconds on a laptop CPU)</p>`;
+  try {
+    const r = await fetch("/api/explain", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(lastPosting)});
+    const d = await r.json(); if (!r.ok) throw new Error(d.detail);
+    if (!d.sentences.length) { $("why").innerHTML = `<p class="muted">The text is too short to explain by sentences.</p>`; return; }
+    const max = Math.max(...d.sentences.map(s => Math.abs(s.impact)), 0.01);
+    $("why").innerHTML = `<p class="muted"><b>Sentences with most influence</b> (change in fraud probability, in points, when the sentence is removed). Red pushes towards fraudulent, green towards legitimate.</p>` +
+      d.sentences.map(s => `<div class="sent"><div><b>${s.impact > 0 ? "+" : ""}${(s.impact * 100).toFixed(1)}</b><div class="bar" style="width:${Math.max(6, Math.abs(s.impact) / max * 70)}px;background:${s.impact > 0 ? "var(--terra)" : "var(--sage)"}"></div></div>
+      <div>${esc(s.sentence)}<small>${s.field.replace("_", " ")}</small></div></div>`).join("");
+  } catch (e) { $("why").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+function addToQueue(p, d) {
+  queue.unshift({title: p.title || "(no title)", ...d, expected: currentExpected});
+  $("queue").innerHTML = queue.map((q, i) => `<tr><td>${queue.length - i}</td><td>${esc(q.title)}</td><td>${pct(q.fraud_probability)}</td>
+    <td><span class="pill ${q.label === "fraudulent" ? "fraud" : "legit"}">${q.action}</span></td><td>${q.expected || "–"}</td></tr>`).join("");
+}
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t.dataset.tab));
+});
+
+$("csvBtn").onclick = async () => {
+  const f = $("csvFile").files[0]; if (!f) { $("csvMsg").textContent = "Choose a CSV file first."; return; }
+  $("csvMsg").textContent = "Running the model on every row…";
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const r = await fetch("/api/predict-csv", {method: "POST", body: fd});
+    if (!r.ok) throw new Error((await r.json()).detail);
+    const blob = await r.blob(), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = "predictions.csv"; a.click(); URL.revokeObjectURL(url);
+    $("csvMsg").textContent = "Done: predictions.csv downloaded.";
+  } catch (e) { $("csvMsg").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+};
+
+init();
+</script>
+</body>
+</html>

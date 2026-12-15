@@ -1,0 +1,16 @@
+data/
+training/
+tests/
+scripts/
+docker-image/
+_diag/
+docs/
+*.tar
+*.tar.gz
+*.zip
+**/__pycache__
+**/*.pyc
+.git
+.venv
+*.md
+model/training_args.bin
